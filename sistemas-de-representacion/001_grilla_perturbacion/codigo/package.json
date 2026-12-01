@@ -19,6 +19,7 @@
   "packageManager": "pnpm@12.25.1",
   "type": "module",
   "dependencies": {
-    "p5": "^2.4.0"
+    "p5": "^2.4.0",
+    "p5.js-svg": "^1.6.0"
   }
 }
