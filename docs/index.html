@@ -3,24 +3,78 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Sistema 001 — Matías Zelarayán</title>
-  <script src="https://cdn.jsdelivr.net/npm/p5@2.4.0/lib/p5.min.js"></script>
+  <title>Sistemas de Representación — Matías Zelarayán</title>
   <style>
-    body { margin: 0; display: flex; flex-direction: column; align-items: center;
-           min-height: 100vh; background: #111; color: #eee; font-family: monospace; }
-    header { text-align: center; padding: 20px; max-width: 800px; }
-    h1 { font-size: 1.2rem; margin-bottom: 5px; }
-    p { font-size: 0.9rem; color: #aaa; }
-    canvas { border: 1px solid #333; margin-top: 10px; max-width: 95vw; }
-    .controls { margin-top: 15px; font-size: 0.8rem; color: #666; }
+    body { 
+      margin: 0; 
+      background: #111; 
+      color: #eee; 
+      font-family: monospace; 
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+      padding: 40px 20px;
+    }
+    header { 
+      text-align: center; 
+      max-width: 800px; 
+      margin-bottom: 40px; 
+    }
+    h1 { 
+      font-size: 1.5rem; 
+      margin-bottom: 10px; 
+    }
+    p { 
+      font-size: 0.9rem; 
+      color: #aaa; 
+      line-height: 1.6;
+    }
+    .sistemas { 
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 30px;
+      max-width: 1000px;
+      width: 100%;
+    }
+    .sistema { 
+      background: #1a1a1a;
+      border: 1px solid #333;
+      padding: 30px;
+      text-decoration: none;
+      color: #eee;
+      transition: border-color 0.3s;
+    }
+    .sistema:hover { 
+      border-color: #666;
+    }
+    .sistema h2 { 
+      font-size: 1.2rem; 
+      margin-bottom: 15px; 
+    }
+    .sistema p { 
+      font-size: 0.85rem; 
+      color: #888;
+    }
   </style>
 </head>
 <body>
   <header>
-    <h1>SISTEMA 001: La grilla y su perturbación</h1>
-    <p>Matías Zelarayán · Programa de investigación: Sistemas de representación</p>
-    <div class="controls">Teclas: [R] Nueva variación · [S] Guardar PNG · [4,5,6] Exportar SVG</div>
+    <h1>SISTEMAS DE REPRESENTACIÓN</h1>
+    <p>Programa de investigación artística por Matías Zelarayán<br>
+    Arte · Código · Imagen · Territorio · Información</p>
   </header>
-  <script src="sketch.js"></script>
+  
+  <div class="sistemas">
+    <a href="sistema-001/" class="sistema">
+      <h2>Sistema 001: La grilla y su perturbación</h2>
+      <p>Orden geométrico perturbado por el azar controlado. Líneas que exploran la tensión entre la regla y la anomalía.</p>
+    </a>
+    
+    <a href="sistema-002/" class="sistema">
+      <h2>Sistema 002: Flujo orgánico</h2>
+      <p>Campo vectorial con ruido Perlin. Partículas que siguen fuerzas invisibles, generando trazos que imitan el agua, el viento o el pigmento en acuarela.</p>
+    </a>
+  </div>
 </body>
 </html>
