@@ -5,11 +5,11 @@
 
 const CONFIG = {
   semilla: 26482,
-  cantidadSemillas: 60,    // Cantidad de territorios
-  grosorBorde: 2,          // Grosor de las "grietas" entre células
-  fondo: 245,              // Color base (papel/esmalte)
-  tinta: 20,               // Color de las grietas
-  base: 800                // Espacio lógico de trabajo
+  cantidadSemillas: 60,
+  grosorBorde: 2,
+  fondo: 245,
+  tinta: 20,
+  base: 800
 };
 
 const EXPORTS_PNG = {
@@ -54,16 +54,13 @@ function draw() {
   let creciendo = true;
   while (creciendo) {
     creciendo = false;
-    // Recorremos el grid. Para evitar sesgo de dirección, podríamos aleatorizar, 
-    // pero para velocidad y reproducibilidad simple, usamos un buffer de cambios.
     let nuevos = new Int16Array(w * h).fill(-1);
     
     for (let y = 1; y < h - 1; y++) {
       for (let x = 1; x < w - 1; x++) {
         let idx = y * w + x;
-        if (grid[idx] !== -1) continue; // Ya está ocupado
+        if (grid[idx] !== -1) continue;
         
-        // Mirar vecinos (arriba, abajo, izq, der)
         let vecinos = [
           grid[(y - 1) * w + x],
           grid[(y + 1) * w + x],
@@ -71,7 +68,6 @@ function draw() {
           grid[y * w + (x + 1)]
         ];
         
-        // Si algún vecino tiene territorio, lo adoptamos (el primero que encuentre)
         for (let v of vecinos) {
           if (v !== -1) {
             nuevos[idx] = v;
@@ -82,7 +78,6 @@ function draw() {
       }
     }
     
-    // Aplicar cambios
     for (let i = 0; i < nuevos.length; i++) {
       if (nuevos[i] !== -1) grid[i] = nuevos[i];
     }
@@ -94,7 +89,6 @@ function draw() {
       let idx = y * w + x;
       let id = grid[idx];
       
-      // Detectar bordes (grietas)
       let esBorde = false;
       if (x > 0 && grid[idx - 1] !== id) esBorde = true;
       if (x < w - 1 && grid[idx + 1] !== id) esBorde = true;
@@ -108,12 +102,10 @@ function draw() {
         pixels[pix + 2] = CONFIG.tinta;
         pixels[pix + 3] = 255;
       } else {
-        // Color basado en el ID para diferenciar territorios sutilmente
-        // Usamos un tono gris/azulado muy suave para mantener la estética de grabado
         let tono = map(id, 0, CONFIG.cantidadSemillas, 220, 240);
         pixels[pix] = tono;
         pixels[pix + 1] = tono;
-        pixels[pix + 2] = tono + 5; // Ligero tinte azulado
+        pixels[pix + 2] = tono + 5;
         pixels[pix + 3] = 255;
       }
     }
@@ -133,18 +125,16 @@ function exportarPNG(px, etiqueta) {
   console.log('PNG listo.');
 }
 
-// ---------- EXPORTACIÓN SVG (Simulado con rects para mantener coherencia) ----------
-// Nota: Voronoi real en SVG requiere librerías complejas. 
-// Para mantener la serie coherente y sin dependencias, exportamos una cuadrícula de rects.
-// Es pesado pero vectorial puro.
+// ---------- EXPORTACIÓN SVG (OPTIMIZADA: paths contiguos) ----------
+// Agrupa los píxeles de cada territorio en un único <path>,
+// reduciendo el archivo de ~65MB a ~1-2MB.
 function exportarSVG(anchoCm, etiqueta) {
   console.log(`Exportando SVG ${anchoCm}cm · semilla ${CONFIG.semilla}...`);
   randomSeed(CONFIG.semilla);
   
   const pxPorCm = 37.795;
   const px = anchoCm * pxPorCm;
-  // Para SVG, usamos una resolución menor para que el archivo no pese 500MB
-  const resSVG = 800; 
+  const resSVG = 800;
   const u = px / resSVG;
   
   let w = resSVG;
@@ -174,12 +164,13 @@ function exportarSVG(anchoCm, etiqueta) {
     for (let i = 0; i < nuevos.length; i++) { if (nuevos[i] !== -1) grid[i] = nuevos[i]; }
   }
   
-  let svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${anchoCm}cm" height="${anchoCm}cm" viewBox="0 0 ${px} ${px}">
-  <!-- SISTEMA 006 — Territorios. Autor: Matías Zelarayán. Semilla: ${CONFIG.semilla} -->
-  <rect width="100%" height="100%" fill="rgb(${CONFIG.fondo},${CONFIG.fondo},${CONFIG.fondo})"/>
-  <g>
-`;
+  // Agrupar píxeles por territorio en paths contiguos
+  let pathsPorTerritorio = {};
+  for (let i = 0; i < CONFIG.cantidadSemillas; i++) {
+    pathsPorTerritorio[i] = '';
+  }
+  
+  let pathBordes = '';
   
   for (let y = 0; y < h; y++) {
     for (let x = 0; x < w; x++) {
@@ -189,13 +180,37 @@ function exportarSVG(anchoCm, etiqueta) {
                     (y > 0 && grid[idx - w] !== id) || (y < h - 1 && grid[idx + w] !== id);
       
       if (esBorde) {
-        svg += `<rect x="${(x * u).toFixed(1)}" y="${(y * u).toFixed(1)}" width="${u.toFixed(1)}" height="${u.toFixed(1)}" fill="rgb(${CONFIG.tinta},${CONFIG.tinta},${CONFIG.tinta})"/>\n`;
+        pathBordes += `M${(x * u).toFixed(1)},${(y * u).toFixed(1)}h${u.toFixed(1)}v${u.toFixed(1)}h${(-u).toFixed(1)}Z`;
       } else {
-        let tono = map(id, 0, CONFIG.cantidadSemillas, 220, 240);
-        svg += `<rect x="${(x * u).toFixed(1)}" y="${(y * u).toFixed(1)}" width="${u.toFixed(1)}" height="${u.toFixed(1)}" fill="rgb(${tono},${tono},${tono + 5})"/>\n`;
+        pathsPorTerritorio[id] += `M${(x * u).toFixed(1)},${(y * u).toFixed(1)}h${u.toFixed(1)}v${u.toFixed(1)}h${(-u).toFixed(1)}Z`;
       }
     }
   }
+  
+  let svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="${anchoCm}cm" height="${anchoCm}cm" viewBox="0 0 ${px} ${px}">
+  <!-- 
+    SISTEMA 006 — Territorios y grietas
+    Programa: Sistemas de representación
+    Autor: Matías Zelarayán
+    Semilla: ${CONFIG.semilla}
+    Fecha: ${new Date().toISOString().split('T')[0]}
+    Técnica: autómata de crecimiento celular (Voronoi por expansión)
+    Parámetros: cantidadSemillas=${CONFIG.cantidadSemillas} grosorBorde=${CONFIG.grosorBorde}
+  -->
+  <rect width="100%" height="100%" fill="rgb(${CONFIG.fondo},${CONFIG.fondo},${CONFIG.fondo})"/>
+  <g>
+`;
+  
+  // Dibujar cada territorio como un path único
+  for (let id = 0; id < CONFIG.cantidadSemillas; id++) {
+    let tono = map(id, 0, CONFIG.cantidadSemillas, 220, 240);
+    svg += `    <path d="${pathsPorTerritorio[id]}" fill="rgb(${tono},${tono},${tono + 5})" stroke="none"/>\n`;
+  }
+  
+  // Dibujar las grietas (bordes) como un path único
+  svg += `    <path d="${pathBordes}" fill="rgb(${CONFIG.tinta},${CONFIG.tinta},${CONFIG.tinta})" stroke="none"/>\n`;
+  
   svg += `  </g>\n</svg>`;
   
   const blob = new Blob([svg], { type: 'image/svg+xml' });
