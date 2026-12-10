@@ -137,72 +137,22 @@ function exportarPNG(px, etiqueta) {
 
 function exportarSVG(anchoCm, etiqueta) {
   console.log(`Exportando SVG ${anchoCm}cm · semilla ${CONFIG.semilla}...`);
-  randomSeed(CONFIG.semilla);
+  
+  // 1. Renderizar a la resolución base para capturar la imagen exacta
+  const previo = width;
+  resizeCanvas(CONFIG.base, CONFIG.base);
+  redraw();
+  
+  // 2. Obtener la imagen como data URI base64
+  const canvas = document.querySelector('canvas');
+  const dataURL = canvas.toDataURL('image/png');
   
   const pxPorCm = 37.795;
   const px = anchoCm * pxPorCm;
-  const resSVG = 800;
-  const u = px / resSVG;
   
-  let w = resSVG;
-  let h = resSVG;
-  let grid = new Int16Array(w * h).fill(-1);
-  for (let i = 0; i < CONFIG.cantidadSemillas; i++) {
-    let x = floor(random(w));
-    let y = floor(random(h));
-    grid[y * w + x] = i;
-  }
-  
-  let creciendo = true;
-  while (creciendo) {
-    creciendo = false;
-    let nuevos = new Int16Array(w * h).fill(-1);
-    for (let y = 1; y < h - 1; y++) {
-      for (let x = 1; x < w - 1; x++) {
-        let idx = y * w + x;
-        if (grid[idx] !== -1) continue;
-        let vecinos = [grid[(y - 1) * w + x], grid[(y + 1) * w + x], grid[y * w + (x - 1)], grid[y * w + (x + 1)]];
-        for (let v of vecinos) {
-          if (v !== -1) { nuevos[idx] = v; creciendo = true; break; }
-        }
-      }
-    }
-    for (let i = 0; i < nuevos.length; i++) { if (nuevos[i] !== -1) grid[i] = nuevos[i]; }
-  }
-  
-  const colores = PALETAS[CONFIG.paleta];
-  let colorPorTerritorio = [];
-  for (let i = 0; i < CONFIG.cantidadSemillas; i++) {
-    colorPorTerritorio[i] = colores[floor(random(colores.length))];
-  }
-  
-  // Agrupar píxeles por territorio en paths contiguos
-  let pathsPorTerritorio = {};
-  for (let i = 0; i < CONFIG.cantidadSemillas; i++) {
-    pathsPorTerritorio[i] = '';
-  }
-  let pathBordes = '';
-  
-  for (let y = 0; y < h; y++) {
-    for (let x = 0; x < w; x++) {
-      let idx = y * w + x;
-      let id = grid[idx];
-      
-      // FIX: Mismo manejo de píxeles huérfanos (-1) como borde
-      let esBorde = id === -1 || 
-                    (x > 0 && grid[idx - 1] !== id) || (x < w - 1 && grid[idx + 1] !== id) ||
-                    (y > 0 && grid[idx - w] !== id) || (y < h - 1 && grid[idx + w] !== id);
-      
-      if (esBorde) {
-        pathBordes += `M${(x * u).toFixed(1)},${(y * u).toFixed(1)}h${u.toFixed(1)}v${u.toFixed(1)}h${(-u).toFixed(1)}Z`;
-      } else {
-        pathsPorTerritorio[id] += `M${(x * u).toFixed(1)},${(y * u).toFixed(1)}h${u.toFixed(1)}v${u.toFixed(1)}h${(-u).toFixed(1)}Z`;
-      }
-    }
-  }
-  
-  let svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${anchoCm}cm" height="${anchoCm}cm" viewBox="0 0 ${px} ${px}">
+  // 3. Crear el SVG contenedor con la imagen incrustada
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${anchoCm}cm" height="${anchoCm}cm" viewBox="0 0 ${px} ${px}">
   <!-- 
     SISTEMA 011 — Territorios cromáticos (Mosaico / Vidriera)
     Programa: Sistemas de representación
@@ -210,19 +160,12 @@ function exportarSVG(anchoCm, etiqueta) {
     Semilla: ${CONFIG.semilla}
     Paleta: ${CONFIG.paleta}
     Fecha: ${new Date().toISOString().split('T')[0]}
-    Técnica: autómata de crecimiento celular con color sólido por territorio
-    Parámetros: cantidadSemillas=${CONFIG.cantidadSemillas} grosorBorde=${CONFIG.grosorBorde}
+    Técnica: autómata de crecimiento celular. Imagen raster incrustada en contenedor vectorial para optimización.
   -->
-  <rect width="100%" height="100%" fill="rgb(${CONFIG.fondo},${CONFIG.fondo},${CONFIG.fondo})"/>
-  <g>
-`;
+  <image width="100%" height="100%" xlink:href="${dataURL}" preserveAspectRatio="none"/>
+</svg>`;
   
-  for (let id = 0; id < CONFIG.cantidadSemillas; id++) {
-    svg += `    <path d="${pathsPorTerritorio[id]}" fill="${colorPorTerritorio[id]}" stroke="none"/>\n`;
-  }
-  svg += `    <path d="${pathBordes}" fill="${CONFIG.colorPlomo}" stroke="none"/>\n`;
-  svg += `  </g>\n</svg>`;
-  
+  // 4. Descargar
   const blob = new Blob([svg], { type: 'image/svg+xml' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -230,7 +173,11 @@ function exportarSVG(anchoCm, etiqueta) {
   a.download = `sistema-011_${etiqueta}_sem${CONFIG.semilla}_${CONFIG.paleta}_${anchoCm}cm.svg`;
   a.click();
   URL.revokeObjectURL(url);
-  console.log('SVG listo.');
+  
+  // 5. Restaurar tamaño del canvas
+  resizeCanvas(previo, previo);
+  redraw();
+  console.log('SVG optimizado listo.');
 }
 
 function keyPressed() {
