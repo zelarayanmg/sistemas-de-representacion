@@ -153,71 +153,53 @@ function exportarPNG(px, etiqueta) {
 function exportarSVG(anchoCm, etiqueta) {
   console.log(`Exportando SVG ${anchoCm}cm · semilla ${CONFIG.semilla}...`);
   
-  const pxPorCm = 37.795;
-  const px = anchoCm * pxPorCm;
-  const escala = px / CONFIG.base;
+  // 1. Renderizar a la resolución base para capturar la imagen exacta
+  const previo = width;
+  resizeCanvas(CONFIG.base, CONFIG.base);
+  inicializarParticulas();
   
-  // Regenerar trazos a la nueva resolución
-  randomSeed(CONFIG.semilla);
-  noiseSeed(CONFIG.semilla);
-  
-  let particulasSVG = [];
-  for (let i = 0; i < CONFIG.cantidadParticulas; i++) {
-    particulasSVG.push({
-      x: random(px),
-      y: random(px),
-      px: 0, py: 0,
-      id: i
-    });
-  }
-  
-  let trazosSVG = [];
-  
+  // 2. Simular la animación completa
   for (let f = 0; f < CONFIG.duracionFrames; f++) {
     const hueBase = (f / CONFIG.duracionFrames) * 360;
-    for (let p of particulasSVG) {
+    for (let p of particulas) {
       p.px = p.x;
       p.py = p.y;
-      const angulo = noise(p.x * CONFIG.ruidoEscala / escala, p.y * CONFIG.ruidoEscala / escala, f * 0.005) * TWO_PI * 2;
-      p.x += cos(angulo) * CONFIG.velocidad * escala;
-      p.y += sin(angulo) * CONFIG.velocidad * escala;
-      if (p.x < 0) p.x = px;
-      if (p.x > px) p.x = 0;
-      if (p.y < 0) p.y = px;
-      if (p.y > px) p.y = 0;
+      const angulo = noise(p.x * CONFIG.ruidoEscala, p.y * CONFIG.ruidoEscala, f * 0.005) * TWO_PI * 2;
+      p.x += cos(angulo) * CONFIG.velocidad;
+      p.y += sin(angulo) * CONFIG.velocidad;
+      if (p.x < 0) p.x = width;
+      if (p.x > width) p.x = 0;
+      if (p.y < 0) p.y = height;
+      if (p.y > height) p.y = 0;
       const h = (hueBase + p.id * (360 / CONFIG.cantidadParticulas)) % 360;
-      trazosSVG.push({
-        x1: p.px, y1: p.py,
-        x2: p.x, y2: p.y,
-        h: h, s: 75, b: 90,
-        a: CONFIG.alpha / 100
-      });
+      stroke(h, 75, 90, CONFIG.alpha);
+      strokeWeight(CONFIG.grosor);
+      line(p.px, p.py, p.x, p.y);
     }
   }
   
-  // Convertir HSB a RGB para SVG
-  let svg = `<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" width="${anchoCm}cm" height="${anchoCm}cm" viewBox="0 0 ${px} ${px}">
+  // 3. Obtener la imagen como data URI base64
+  const canvas = document.querySelector('canvas');
+  const dataURL = canvas.toDataURL('image/png');
+  
+  const pxPorCm = 37.795;
+  const px = anchoCm * pxPorCm;
+  
+  // 4. Crear el SVG contenedor con la imagen incrustada
+  const svg = `<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${anchoCm}cm" height="${anchoCm}cm" viewBox="0 0 ${px} ${px}">
   <!-- 
     SISTEMA 012 — Flujo cromático (Action painting)
     Programa: Sistemas de representación
     Autor: Matías Zelarayán
     Semilla: ${CONFIG.semilla}
     Fecha: ${new Date().toISOString().split('T')[0]}
-    Técnica: partículas siguiendo campo de ruido Perlin, matiz rotativo
-    Parámetros: particulas=${CONFIG.cantidadParticulas} frames=${CONFIG.duracionFrames} velocidad=${CONFIG.velocidad}
+    Técnica: partículas siguiendo campo de ruido Perlin, matiz rotativo. Imagen raster incrustada en contenedor vectorial para optimización.
   -->
-  <rect width="100%" height="100%" fill="rgb(${CONFIG.fondo * 2.55 | 0},${CONFIG.fondo * 2.55 | 0},${CONFIG.fondo * 2.55 | 0})"/>
-  <g stroke-width="${(CONFIG.grosor * escala).toFixed(2)}" stroke-linecap="round" fill="none">
-`;
+  <image width="100%" height="100%" xlink:href="${dataURL}" preserveAspectRatio="none"/>
+</svg>`;
   
-  for (let t of trazosSVG) {
-    const rgb = hsbToRgb(t.h, t.s, t.b);
-    svg += `    <line x1="${t.x1.toFixed(1)}" y1="${t.y1.toFixed(1)}" x2="${t.x2.toFixed(1)}" y2="${t.y2.toFixed(1)}" stroke="rgba(${rgb.r},${rgb.g},${rgb.b},${t.a.toFixed(3)})"/>\n`;
-  }
-  
-  svg += `  </g>\n</svg>`;
-  
+  // 5. Descargar
   const blob = new Blob([svg], { type: 'image/svg+xml' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
@@ -225,7 +207,11 @@ function exportarSVG(anchoCm, etiqueta) {
   a.download = `sistema-012_${etiqueta}_sem${CONFIG.semilla}_${anchoCm}cm.svg`;
   a.click();
   URL.revokeObjectURL(url);
-  console.log('SVG listo.');
+  
+  // 6. Restaurar tamaño del canvas
+  resizeCanvas(previo, previo);
+  inicializarParticulas();
+  console.log('SVG optimizado listo.');
 }
 
 function hsbToRgb(h, s, b) {
