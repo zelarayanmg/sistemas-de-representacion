@@ -50,6 +50,13 @@ El tiempo cíclico. El software como sistema natural simulado. Loop perfecto e i
 - **014** Metamorfosis territorial
 - **015** Marea cromática
 
+### 💾 Bloque 5 — Arqueología del Error y la Obsolescencia
+El error informático como acontecimiento estético y material. El archivo digital tiene una "emulsión" (los bytes) que puede dañarse, transformarse o revelar su propia textura.
+
+- **016** Corrupción controlada (desplazamiento visual de líneas)
+- **017** Desplazamiento de datos (data bending a nivel de bytes)
+- **018** Degradación progresiva animada (el error como proceso temporal)
+
 ## Estructura del archivo privado
 
 Cada sistema sigue la misma arquitectura de curaduría:
